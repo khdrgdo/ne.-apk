@@ -4,10 +4,15 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
+// Single source of truth for the version (BLD-02). Scheme: major*10000 + minor*100 + patch.
+val appVersionName = "1.0.0"
+val appVersionCode = 10000
+
 fun quotedBuildValue(value: String): String = "\"" + value.replace("\\", "\\\\").replace("\"", "\\\"") + "\""
 val supabaseUrl = providers.gradleProperty("SUPABASE_URL").orElse(providers.environmentVariable("SUPABASE_URL")).getOrElse("")
 val supabaseKey = providers.gradleProperty("SUPABASE_PUBLISHABLE_KEY").orElse(providers.environmentVariable("SUPABASE_PUBLISHABLE_KEY")).getOrElse("")
 val webAuthUrl = providers.gradleProperty("WEB_AUTH_URL").orElse(providers.environmentVariable("WEB_AUTH_URL")).getOrElse("")
+val nexusKeystore = providers.gradleProperty("nexus.keystore").orNull
 
 android {
     namespace = "com.nexus.app"
@@ -16,11 +21,21 @@ android {
         applicationId = "com.nexus.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 20000
-        versionName = "2.0.0-preview.1"
+        versionCode = appVersionCode
+        versionName = appVersionName
         buildConfigField("String", "SUPABASE_URL", quotedBuildValue(supabaseUrl))
         buildConfigField("String", "SUPABASE_PUBLISHABLE_KEY", quotedBuildValue(supabaseKey))
         buildConfigField("String", "WEB_AUTH_URL", quotedBuildValue(webAuthUrl))
+    }
+    signingConfigs {
+        if (nexusKeystore != null) {
+            create("release") {
+                storeFile = file(nexusKeystore)
+                storePassword = providers.gradleProperty("nexus.keystorePassword").get()
+                keyAlias = providers.gradleProperty("nexus.keyAlias").get()
+                keyPassword = providers.gradleProperty("nexus.keyPassword").get()
+            }
+        }
     }
     buildTypes {
         release {
@@ -30,6 +45,9 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
+            if (nexusKeystore != null) {
+                signingConfig = signingConfigs.getByName("release")
+            }
         }
     }
     buildFeatures { compose = true; buildConfig = true }
@@ -50,6 +68,7 @@ dependencies {
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.7")
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.8.7")
     implementation("androidx.lifecycle:lifecycle-viewmodel-ktx:2.8.7")
+    implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.8.7")
     implementation("androidx.compose.ui:ui")
     implementation("androidx.compose.ui:ui-tooling-preview")
     implementation("androidx.compose.foundation:foundation")

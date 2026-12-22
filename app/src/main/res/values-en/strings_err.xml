@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="err_network">Could not reach the server. Check your internet connection and try again</string>
+    <string name="err_session">Your session has expired. Please sign in again.</string>
+    <string name="err_forbidden">You do not have permission to do this</string>
+    <string name="err_not_found">The requested item was not found</string>
+    <string name="err_server">A server error occurred. Please try again later</string>
+    <string name="err_unknown">An unexpected error occurred</string>
+</resources>
